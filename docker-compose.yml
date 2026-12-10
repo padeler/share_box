@@ -1,0 +1,34 @@
+services:
+  sharebox:
+    build: .
+    image: sharebox:latest
+    container_name: sharebox
+    restart: unless-stopped
+
+    # Run as a dedicated DSM user that has read-only permission on the shared folder.
+    user: "${SHAREBOX_UID:?set SHAREBOX_UID}:${SHAREBOX_GID:?set SHAREBOX_GID}"
+
+    # Hardening.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+
+    # Loopback only: the DSM reverse proxy terminates TLS and forwards here.
+    ports:
+      - "127.0.0.1:${SHAREBOX_PORT:-8080}:8080"
+
+    volumes:
+      - "${SHAREBOX_DATA:?set SHAREBOX_DATA}:/data:ro"
+
+    environment:
+      SHAREBOX_LOG_LEVEL: info
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
